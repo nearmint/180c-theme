@@ -215,9 +215,6 @@ if ( is_admin() ) {
 	require_once _180C_THEME_DIR . '/inc/notifications/automation-admin.php';
 	require_once _180C_THEME_DIR . '/inc/gift/admin.php';
 	require_once _180C_THEME_DIR . '/inc/survey/options-page.php';
-	// Code promo au checkout : page d'options seule. Le front lit l'interrupteur
-	// par `_180c_checkout_coupon_enabled()` (inc/checkout.php).
-	require_once _180C_THEME_DIR . '/inc/woo/checkout-coupon-options.php';
 	// En dernier : le rangement du menu opère sur les entrées posées par
 	// tous les modules ci-dessus (Audit SEO, Test e-mails) et par les
 	// extensions. Il ne s'accroche qu'à `admin_menu`, en priorité 9999.
