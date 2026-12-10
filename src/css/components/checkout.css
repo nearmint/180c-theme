@@ -1174,3 +1174,35 @@ body.woocommerce-checkout form.checkout #billing_first_name {
 	background-color: var(--color-bg);
 	border-color: var(--color-border);
 }
+
+/* ============================================================
+ * Coupon — message d'erreur (accordéon « Vous avez un code ? »)
+ *
+ * WC core style `.woocommerce form.checkout_coupon .coupon-error-notice`
+ * (0,3,1) HORS @layer : rouge brut `--wc-red` (#a00), contraste ≈ 2,5:1 sur
+ * le fond sombre. Une règle @layer ne peut pas gagner : on écrit donc hors
+ * @layer, préfixe `body.woocommerce-checkout` (0,4,2 > 0,3,1).
+ *
+ * Même habillage que le bloc « Coupon — message d'erreur » du panier
+ * (woo.css) : liseré gauche danger, typo + tokens du système. Seule
+ * différence : PAS de fond teinté. Avec la pastille danger 12 %, le texte
+ * `--color-danger` tombe à 3,70:1 en mode clair. Posé directement sur le fond
+ * de page, il atteint 5,94:1 (sombre, #E66666 / #0E0E0E) et 4,54:1 (clair,
+ * #D14444 / #FFFFFF), conforme WCAG AA dans les deux modes.
+ *
+ * `flex: 0 0 100%` : le message vit dans `.checkout__coupon-field` (flex-wrap)
+ * et passe ainsi sur sa propre ligne sous le champ et le bouton.
+ * ============================================================ */
+body.woocommerce-checkout .checkout__coupon form.checkout_coupon .coupon-error-notice {
+	display: block;
+	flex: 0 0 100%;
+	margin: var(--spacing-2) 0 0;
+	padding: var(--spacing-1) 0 var(--spacing-1) var(--spacing-3);
+	border-inline-start: 3px solid var(--color-danger);
+	background: none;
+	color: var(--color-danger);
+	font-family: var(--font-body);
+	font-size: var(--text-sm);
+	line-height: var(--line-height-snug);
+	text-align: left;
+}
