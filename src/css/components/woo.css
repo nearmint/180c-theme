@@ -1725,9 +1725,16 @@ body.woocommerce-cart table.cart td.actions .coupon #coupon_code.input-text:focu
  * .coupon-error-notice`, 0,5,2 : float, color rouge brut, font-size .75em) →
  * une règle @layer ne peut pas gagner. On écrit donc hors @layer avec un
  * préfixe `body` (0,5,3 > 0,5,2) pour reprendre la main et appliquer
- * l'habillage DS : pastille danger discrète sous le champ, liseré gauche,
- * typo + tokens du système. flex:0 0 100% le pousse sur sa propre ligne sous
- * l'input et le bouton (le conteneur `.cart-table__coupon` est en flex-wrap).
+ * l'habillage DS : liseré gauche danger, typo + tokens du système — même
+ * traitement que le message coupon du checkout (checkout.css).
+ * flex:0 0 100% le pousse sur sa propre ligne sous l'input et le bouton (le
+ * conteneur `.cart-table__coupon` est en flex-wrap).
+ *
+ * PAS de fond teinté : avec l'ancienne pastille (danger 12 % sur
+ * bg-elevated), le texte `--color-danger` tombait à 3,70:1 en mode clair.
+ * Posé sur le fond de page (`--color-bg`, aucun ancêtre du tableau n'en pose
+ * d'autre), il atteint 4,54:1 en clair (#D14444 / #FFFFFF) et 5,94:1 en
+ * sombre (#E66666 / #0E0E0E), conforme WCAG AA.
  * ============================================================ */
 body.woocommerce-cart table.cart td.actions .coupon .coupon-error-notice,
 body.woocommerce-checkout table.cart td.actions .coupon .coupon-error-notice {
@@ -1736,10 +1743,9 @@ body.woocommerce-checkout table.cart td.actions .coupon .coupon-error-notice {
   flex: 0 0 100%;
   width: auto;
   margin: var(--spacing-2) 0 0;
-  padding: var(--spacing-2) var(--spacing-3);
-  background-color: color-mix(in srgb, var(--color-danger) 12%, var(--color-bg-elevated));
+  padding: var(--spacing-1) 0 var(--spacing-1) var(--spacing-3);
+  background: none;
   border-inline-start: 3px solid var(--color-danger);
-  border-radius: var(--radius-sm);
   color: var(--color-danger);
   font-family: var(--font-body);
   font-size: var(--text-sm);
