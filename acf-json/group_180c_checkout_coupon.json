@@ -37,7 +37,7 @@
   "label_placement": "top",
   "instruction_placement": "label",
   "hide_on_screen": "",
-  "active": true,
-  "description": "Affichage du champ code promo sur la page commande (Marketing > Code promo).",
-  "modified": 1797120000
+  "active": false,
+  "description": "Inactif — conservé uniquement pour le guard de dérive ACF du deploy. Ne pas réactiver.",
+  "modified": 1797120001
 }
