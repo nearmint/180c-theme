@@ -58,6 +58,18 @@ function initCoupon() {
   trigger.addEventListener( 'click', () => {
     setOpen( trigger.getAttribute( 'aria-expanded' ) !== 'true' );
   } );
+
+  // WC replie lui-même le panneau (`slideUp`) après un coupon appliqué ou
+  // retiré, mais ne met à jour que son déclencheur natif `a.showcoupon`, absent
+  // ici. On recale `aria-expanded` sur l'état réel du panneau à chaque
+  // changement de style, sinon le bouton resterait « ouvert » et il faudrait
+  // deux clics pour rouvrir.
+  new MutationObserver( () => {
+    const open = window.getComputedStyle( panel ).display !== 'none';
+    if ( trigger.getAttribute( 'aria-expanded' ) !== String( open ) ) {
+      trigger.setAttribute( 'aria-expanded', String( open ) );
+    }
+  } ).observe( panel, { attributes: true, attributeFilter: [ 'style' ] } );
 }
 
 /* ------------------------------------------------------------------ *
