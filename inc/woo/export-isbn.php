@@ -147,7 +147,9 @@ function _180c_get_item_isbn( WC_Order_Item_Product $item ): string {
  *    portent toujours, et s'arrêtent donc ici.
  * 2. À défaut, présence d'une clé `item_*` dans les en-têtes : ces colonnes
  *    ne sont remplies par le plugin qu'en mode « une ligne par article ».
- *    C'est le cas du format personnalisé de production, sans `row_type`.
+ *    Ce cas viserait le format personnalisé de production, dont l'absence
+ *    de `row_type` est probable mais non vérifiée. Avec ou sans la clé, ce
+ *    format reçoit `item_isbn` au même endroit.
  * 3. Sinon, `order`.
  *
  * @param object $generator Instance du générateur d'export (propriétés publiques).
