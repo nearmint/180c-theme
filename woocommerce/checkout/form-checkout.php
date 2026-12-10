@@ -39,7 +39,7 @@ defined( 'ABSPATH' ) || exit;
 
 <div class="checkout-page">
 
-	<?php /* Notices uniquement (login détaché → inc/checkout.php ; coupon masqué). */ ?>
+	<?php /* Notices + accordéon coupon si activé en BO (login détaché, interrupteur coupon : inc/checkout.php). */ ?>
 	<?php do_action( 'woocommerce_before_checkout_form', $checkout ); ?>
 
 	<?php
