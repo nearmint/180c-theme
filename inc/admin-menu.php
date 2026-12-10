@@ -14,7 +14,8 @@
  * « WP Mail Logging » et « Simple JWT Login » descendus sous « Outils » ;
  * « Audit SEO (ACF) » et « Test e-mails » retirés d'« Outils » ;
  * « Vue d'ensemble » retirée de « Marketing » ; « Bandeau Boutique » Apparence
- * → « Marketing », en dernière position.
+ * → « Marketing » ; « Sondage » puis « Code promo » Apparence → « Marketing »,
+ * en dernière position.
  *
  * Réversibilité — l'intégralité du comportement est conditionnée au filtre
  * `_180c_admin_menu_tidy_enabled` (défaut `true`) :
@@ -65,6 +66,7 @@ function _180c_admin_menu_moved_pages(): array {
 	return array(
 		'180c-info-banner'                  => 'woocommerce-marketing',
 		'180c-survey'                       => 'woocommerce-marketing',
+		'180c-checkout-coupon'              => 'woocommerce-marketing',
 		'main-page-simple-jwt-login-plugin' => 'tools.php',
 		'wpml_plugin_log'                   => 'tools.php',
 	);
@@ -461,6 +463,37 @@ function _180c_admin_menu_move_survey(): void {
 }
 
 /**
+ * 13. « Code promo » : « Apparence » → « Marketing », en dernière position.
+ *
+ * Sous-page d'options ACF déclarée par le thème
+ * (`inc/woo/checkout-coupon-options.php`). Même forme que « Sondage » : le
+ * hookname dépend du parent (`appearance_page_180c-checkout-coupon` →
+ * `marketing_page_180c-checkout-coupon`), l'alias est donc indispensable.
+ *
+ * Appelée après « Sondage » : « Code promo » ferme désormais la marche.
+ *
+ * Capability de l'entrée : `manage_woocommerce`, la même que le parent
+ * « Marketing » — pas de décalage d'accès, contrairement au bandeau.
+ *
+ * @return void
+ */
+function _180c_admin_menu_move_checkout_coupon(): void {
+	$moved = _180c_admin_menu_move_submenu_entry(
+		'themes.php',
+		'woocommerce-marketing',
+		'180c-checkout-coupon'
+	);
+
+	if ( $moved ) {
+		_180c_admin_menu_alias_page_hook(
+			'180c-checkout-coupon',
+			'themes.php',
+			'woocommerce-marketing'
+		);
+	}
+}
+
+/**
  * Point d'entrée unique du rangement.
  *
  * @return void
@@ -483,6 +516,7 @@ function _180c_admin_menu_tidy(): void {
 	_180c_admin_menu_hide_marketing_overview();
 	_180c_admin_menu_move_info_banner();
 	_180c_admin_menu_move_survey();
+	_180c_admin_menu_move_checkout_coupon();
 }
 add_action( 'admin_menu', '_180c_admin_menu_tidy', 9999 );
 
