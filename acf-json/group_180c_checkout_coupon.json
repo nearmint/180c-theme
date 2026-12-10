@@ -1,0 +1,43 @@
+{
+  "key": "group_180c_checkout_coupon",
+  "title": "Code promo",
+  "fields": [
+    {
+      "key": "field_180c_checkout_coupon_enabled",
+      "label": "Afficher le champ code promo sur la page commande",
+      "name": "checkout_coupon_enabled",
+      "type": "true_false",
+      "instructions": "Activé : les clients voient « Vous avez un code ? » en haut de la page commande et peuvent y saisir un code promo. Désactivé : la ligne n'apparaît pas. Ce bouton ne crée aucun code : les codes promo se créent et se règlent dans Marketing > Codes promo.",
+      "required": 0,
+      "conditional_logic": 0,
+      "wrapper": {
+        "width": "",
+        "class": "",
+        "id": ""
+      },
+      "message": "",
+      "default_value": 0,
+      "ui": 1,
+      "ui_on_text": "Affiché",
+      "ui_off_text": "Masqué"
+    }
+  ],
+  "location": [
+    [
+      {
+        "param": "options_page",
+        "operator": "==",
+        "value": "180c-checkout-coupon"
+      }
+    ]
+  ],
+  "menu_order": 0,
+  "position": "normal",
+  "style": "default",
+  "label_placement": "top",
+  "instruction_placement": "label",
+  "hide_on_screen": "",
+  "active": true,
+  "description": "Affichage du champ code promo sur la page commande (Marketing > Code promo).",
+  "modified": 1797120000
+}

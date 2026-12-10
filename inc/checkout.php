@@ -63,6 +63,25 @@ function _180c_checkout_cart_type() {
 }
 
 /**
+ * Indique si le champ code promo doit s'afficher sur la page commande.
+ *
+ * Lit l'interrupteur `checkout_coupon_enabled` de la page d'options
+ * « Code promo » (Marketing, `inc/woo/checkout-coupon-options.php`). Une valeur
+ * absente — option jamais enregistrée, ACF inactif — vaut OFF : le tunnel garde
+ * son comportement historique, sans coupon.
+ *
+ * Fiable dès `wp_loaded` : ACF s'initialise sur `init` (priorité 5).
+ *
+ * N'agit que sur l'affichage. Les codes promo eux-mêmes restent soumis au
+ * réglage WooCommerce `wc_coupons_enabled()`, que le gabarit vérifie aussi.
+ *
+ * @return bool
+ */
+function _180c_checkout_coupon_enabled(): bool {
+	return function_exists( 'get_field' ) && (bool) get_field( 'checkout_coupon_enabled', 'option' );
+}
+
+/**
  * Réorganise les hooks natifs du checkout pour le layout empilé en 3 cards.
  *
  * 1. Détache le bloc paiement (`woocommerce_checkout_payment`, prio 20) de
@@ -73,8 +92,11 @@ function _180c_checkout_cart_type() {
  *    CSS `.woocommerce-checkout-review-order-table` / `.woocommerce-checkout-payment`,
  *    indépendants de la position DOM).
  *
- * 2. Masque l'accordéon coupon (« Vous avez un code ? ») en retirant le
- *    formulaire coupon natif : pas de promo au checkout dans le tunnel 180°C.
+ * 2. Accordéon coupon (« Vous avez un code ? ») piloté depuis le BO
+ *    (Marketing > Code promo, cf. `_180c_checkout_coupon_enabled()`). Interrupteur
+ *    éteint ou absent : le formulaire coupon natif est retiré, comme avant.
+ *    Allumé : il reste accroché à `woocommerce_before_checkout_form` (prio 10)
+ *    et rend la surcharge `woocommerce/checkout/form-coupon.php`, repliée.
  *
  * Hooké sur `wp_loaded` (après l'enregistrement des hooks de template par
  * WooCommerce, à `plugins_loaded`) pour garantir que les `remove_action`
@@ -86,7 +108,9 @@ add_action(
 	'wp_loaded',
 	function () {
 		remove_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
-		remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10 );
+		if ( ! _180c_checkout_coupon_enabled() ) {
+			remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10 );
+		}
 
 		// Détache le formulaire de connexion natif du haut de page : il est
 		// re-rendu explicitement par form-checkout.php juste au-dessus de la
