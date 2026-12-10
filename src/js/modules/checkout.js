@@ -59,6 +59,17 @@ function initCoupon() {
     setOpen( trigger.getAttribute( 'aria-expanded' ) !== 'true' );
   } );
 
+  // WC pose son message d'erreur DANS le parent du champ
+  // (`p.checkout__coupon-field`, après le bouton), mais ne le retire qu'en
+  // cherchant `#coupon_code.next( '.coupon-error-notice' )`, c'est-à-dire le
+  // frère immédiat de l'input, qui est ici le bouton. Avec notre markup, les
+  // messages s'empileraient à chaque tentative refusée. On les retire nous-mêmes
+  // à la soumission, sans toucher à l'application AJAX native : WC traite le
+  // même `submit` et répond de façon asynchrone, donc après ce nettoyage.
+  panel.addEventListener( 'submit', () => {
+    panel.querySelectorAll( '.coupon-error-notice' ).forEach( ( el ) => el.remove() );
+  } );
+
   // WC replie lui-même le panneau (`slideUp`) après un coupon appliqué ou
   // retiré, mais ne met à jour que son déclencheur natif `a.showcoupon`, absent
   // ici. On recale `aria-expanded` sur l'état réel du panneau à chaque
