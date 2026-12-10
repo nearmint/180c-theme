@@ -129,6 +129,10 @@
   /* Status colors (light) */
   --color-success: #3FA66B;
   --color-warning: #E69500;
+  /* Plancher AA : #D14444 sur #FFFFFF = 4,54:1, à peine au-dessus du seuil
+   * de 4,5:1. Les messages d'erreur coupon (panier et checkout) l'emploient
+   * en TEXTE sur le fond de page. Ne pas éclaircir ce token, ni le poser en
+   * texte sur un fond teinté ou sur --color-bg-elevated (#FAFAFA → 4,35:1). */
   --color-danger: #D14444;
 
   /* Typographie — fallback chain system fonts en cas de FOUT / échec de chargement. */
