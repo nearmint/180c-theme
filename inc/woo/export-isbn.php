@@ -30,11 +30,15 @@
  * reconstruire à la main ferait perdre son mapping, alors que l'ajout par le
  * code n'oblige à reconfigurer personne.
  *
- * Ce même format n'a pas non plus de `row_type` dans sa définition, alors
- * que le plugin en sort une ligne par article. Le type de ligne n'est donc pas
- * lu dans la seule définition (cf. `_180c_export_isbn_row_type()`) : en-têtes,
- * il est déduit des clés `item_*` présentes ; lignes, il est établi par le
- * filtre que le plugin appelle et par la forme des données qu'il transmet.
+ * Il est probable, mais NON VÉRIFIÉ, que ce même format n'ait pas non plus
+ * de `row_type` dans sa définition, alors que le plugin en sort une ligne par
+ * article. Le type de ligne n'est donc pas lu dans la seule définition
+ * (cf. `_180c_export_isbn_row_type()`) : en-têtes, il est déduit des clés
+ * `item_*` présentes ; lignes, il est établi par le filtre que le plugin
+ * appelle et par la forme des données qu'il transmet. Le code fonctionne que
+ * la clé soit présente ou absente. Le test en production du 10/12/2026 l'a
+ * confirmé : 28 colonnes, `item_isbn` juste après `item_name`, ISBN rempli
+ * sur 35 lignes livres sur 35.
  *
  * Aucun format enregistré n'est modifié, aucune option n'est écrite : tout
  * se passe à l'export.
@@ -143,7 +147,9 @@ function _180c_get_item_isbn( WC_Order_Item_Product $item ): string {
  *    portent toujours, et s'arrêtent donc ici.
  * 2. À défaut, présence d'une clé `item_*` dans les en-têtes : ces colonnes
  *    ne sont remplies par le plugin qu'en mode « une ligne par article ».
- *    C'est le cas du format personnalisé de production, sans `row_type`.
+ *    Ce cas viserait le format personnalisé de production, dont l'absence
+ *    de `row_type` est probable mais non vérifiée. Avec ou sans la clé, ce
+ *    format reçoit `item_isbn` au même endroit.
  * 3. Sinon, `order`.
  *
  * @param object $generator Instance du générateur d'export (propriétés publiques).
