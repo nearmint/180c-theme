@@ -4,7 +4,8 @@
  *
  * Le plugin d'export de commandes n'exporte pas le catalogue produits :
  * l'ISBN doit donc apparaître au niveau des LIGNES ARTICLES des exports de
- * commandes. Deux formats CSV sont couverts, et eux seuls :
+ * commandes. Trois formats CSV sont couverts, et eux seuls : les deux
+ * formats par défaut ci-dessous, et le format personnalisé (plus bas) :
  *
  *  - `default_one_row_per_item` (une ligne par article) → colonne `item_isbn`,
  *    insérée juste après `item_sku` ;
@@ -13,10 +14,30 @@
  *    des lignes articles, les valeurs vides étant omises et les doublons
  *    conservés. Le contenu natif de `line_items` n'est PAS touché.
  *
- * Le format personnalisé (« builder ») est servi de façon purement ADDITIVE :
- * les deux clés sont proposées comme sources de données, et la valeur n'est
- * fournie que si la colonne correspondante figure déjà dans le mapping du
- * format. Aucun format enregistré n'est modifié, aucune option n'est écrite.
+ * Le format personnalisé (`custom`) reçoit lui aussi la colonne, à la même
+ * règle de placement : `item_isbn` après `item_sku`, à défaut après
+ * `item_name` ; `line_items_isbn` après `line_items`. À défaut de colonne de
+ * référence, elle va en fin de ligne. Elle n'est jamais ajoutée deux fois, et
+ * elle est remplie même si l'opérateur ne l'a pas mise dans son mapping.
+ *
+ * Ce choix remplace le précédent, qui laissait le format personnalisé intact
+ * et attendait que l'opérateur ajoute la colonne lui-même dans le builder.
+ * C'est devenu impossible : le format personnalisé en production date d'un
+ * ancien schéma, que le builder de la version 5.7 n'arrive plus à relire. Son
+ * écran d'édition s'ouvre avec un mapping vide, et la liste des formats
+ * affiche « - » pour le type comme pour les lignes. L'ISBN avait donc disparu
+ * de cet export sans aucun moyen de le rétablir depuis l'administration. Le
+ * reconstruire à la main ferait perdre son mapping, alors que l'ajout par le
+ * code n'oblige à reconfigurer personne.
+ *
+ * Ce même format n'a pas non plus de `row_type` dans sa définition, alors
+ * que le plugin en sort une ligne par article. Le type de ligne n'est donc pas
+ * lu dans la seule définition (cf. `_180c_export_isbn_row_type()`) : en-têtes,
+ * il est déduit des clés `item_*` présentes ; lignes, il est établi par le
+ * filtre que le plugin appelle et par la forme des données qu'il transmet.
+ *
+ * Aucun format enregistré n'est modifié, aucune option n'est écrite : tout
+ * se passe à l'export.
  *
  * Hors périmètre, et inatteignable par construction : le XML (générateur et
  * filtres entièrement disjoints, préfixe `wc_customer_order_export_xml_`), les
@@ -111,53 +132,77 @@ function _180c_get_item_isbn( WC_Order_Item_Product $item ): string {
 
 
 /**
- * Rend le type de ligne du format en cours d'export.
+ * Rend le type de ligne attendu pour le format en cours d'export.
+ *
+ * Ne sert qu'aux EN-TÊTES : le filtre d'en-têtes passe avant toute ligne, il
+ * faut donc prévoir le type. Les filtres de ligne, eux, l'établissent d'après
+ * ce que le plugin fait réellement (cf. `_180c_export_isbn_is_row_list()`).
+ *
+ * 1. `row_type` de la définition du format, s'il vaut `item` ou `order` :
+ *    c'est la clé que le générateur consulte. Les formats par défaut la
+ *    portent toujours, et s'arrêtent donc ici.
+ * 2. À défaut, présence d'une clé `item_*` dans les en-têtes : ces colonnes
+ *    ne sont remplies par le plugin qu'en mode « une ligne par article ».
+ *    C'est le cas du format personnalisé de production, sans `row_type`.
+ * 3. Sinon, `order`.
  *
  * @param object $generator Instance du générateur d'export (propriétés publiques).
+ * @param array  $headers   En-têtes au format `clé => libellé`, s'ils sont connus.
  * @return string `item` (une ligne par article) ou `order` (une ligne par commande).
  */
-function _180c_export_isbn_row_type( $generator ): string {
+function _180c_export_isbn_row_type( $generator, array $headers = array() ): string {
 
-	if ( ! is_object( $generator ) || ! isset( $generator->format_definition['row_type'] ) ) {
-		return 'order';
+	$row_type = is_object( $generator ) && isset( $generator->format_definition['row_type'] )
+		? $generator->format_definition['row_type']
+		: '';
+
+	if ( in_array( $row_type, array( 'item', 'order' ), true ) ) {
+		return $row_type;
 	}
 
-	return 'item' === $generator->format_definition['row_type'] ? 'item' : 'order';
+	foreach ( array_keys( $headers ) as $key ) {
+		if ( is_string( $key ) && 0 === strpos( $key, 'item_' ) ) {
+			return 'item';
+		}
+	}
+
+	return 'order';
 }
 
 
 /**
- * Détermine si la colonne ISBN donnée s'applique au format en cours d'export.
+ * Indique si des données de ligne transmises par le plugin sont en fait une
+ * LISTE de lignes (mode « une ligne par article ») plutôt qu'une ligne.
  *
- * Les deux formats par défaut la reçoivent d'office. Le format personnalisé ne
- * la reçoit que si l'opérateur a lui-même ajouté la source correspondante dans
- * le builder — la colonne est alors déjà présente dans le mapping. Tout autre
- * format (`import`, `legacy_single_column`, `legacy_one_row_per_item`) est
- * laissé intact.
+ * Même critère que `CSV_Export_Generator::write_data()`, qui décide ainsi de
+ * l'écriture : le premier élément est-il lui-même un tableau ?
  *
- * @param object $generator  Instance du générateur d'export.
- * @param string $column_key Clé de colonne testée.
+ * @param array $order_data Données transmises au filtre `csv_order_row`.
  * @return bool
  */
-function _180c_export_isbn_column_applies( $generator, string $column_key ): bool {
+function _180c_export_isbn_is_row_list( array $order_data ): bool {
+
+	return is_array( reset( $order_data ) );
+}
+
+
+/**
+ * Détermine si l'ISBN s'applique au format en cours d'export.
+ *
+ * Les deux formats par défaut et le format personnalisé la reçoivent. Tout
+ * autre format (`import`, `legacy_single_column`, `legacy_one_row_per_item`)
+ * est laissé intact.
+ *
+ * @param object $generator Instance du générateur d'export.
+ * @return bool
+ */
+function _180c_export_isbn_format_applies( $generator ): bool {
 
 	if ( ! is_object( $generator ) || ! isset( $generator->export_format ) ) {
 		return false;
 	}
 
-	if ( in_array( $generator->export_format, array( 'default', 'default_one_row_per_item' ), true ) ) {
-		return true;
-	}
-
-	if ( 'custom' !== $generator->export_format ) {
-		return false;
-	}
-
-	$columns = isset( $generator->format_definition['columns'] ) && is_array( $generator->format_definition['columns'] )
-		? $generator->format_definition['columns']
-		: array();
-
-	return isset( $columns[ $column_key ] );
+	return in_array( $generator->export_format, array( 'default', 'default_one_row_per_item', 'custom' ), true );
 }
 
 
@@ -191,9 +236,13 @@ function _180c_export_isbn_insert_after( array $source, string $after, array $in
 /**
  * Ajoute la colonne ISBN aux en-têtes CSV des exports de commandes.
  *
- * Un seul filtre couvre les deux formats : c'est le type de ligne qui décide
- * de la colonne à poser et de sa position. Le format personnalisé est ignoré —
- * ses en-têtes sont ceux du mapping saisi par l'opérateur, on n'y touche pas.
+ * Un seul filtre couvre les trois formats : c'est le type de ligne qui décide
+ * de la colonne à poser et de sa position. Une colonne déjà présente (ajoutée
+ * par l'opérateur dans un mapping) n'est ni dupliquée ni déplacée.
+ *
+ * Mode article : après `item_sku`, à défaut après `item_name` (le format
+ * personnalisé de production n'a pas de `item_sku`). Le format
+ * `default_one_row_per_item` ayant `item_sku`, il est inchangé.
  *
  * @param array  $headers   En-têtes au format `clé => libellé`.
  * @param object $generator Instance du générateur d'export.
@@ -201,20 +250,25 @@ function _180c_export_isbn_insert_after( array $source, string $after, array $in
  */
 function _180c_export_isbn_order_headers( $headers, $generator ) {
 
-	if ( ! is_array( $headers ) || ! isset( $generator->export_format ) ) {
+	if ( ! is_array( $headers ) || ! _180c_export_isbn_format_applies( $generator ) ) {
 		return $headers;
 	}
 
-	if ( ! in_array( $generator->export_format, array( 'default', 'default_one_row_per_item' ), true ) ) {
-		return $headers;
-	}
+	if ( 'item' === _180c_export_isbn_row_type( $generator, $headers ) ) {
 
-	if ( 'item' === _180c_export_isbn_row_type( $generator ) ) {
+		if ( array_key_exists( _180C_EXPORT_ISBN_COLUMN_ITEM, $headers ) ) {
+			return $headers;
+		}
+
 		return _180c_export_isbn_insert_after(
 			$headers,
-			'item_sku',
+			array_key_exists( 'item_sku', $headers ) ? 'item_sku' : 'item_name',
 			array( _180C_EXPORT_ISBN_COLUMN_ITEM => _180C_EXPORT_ISBN_COLUMN_ITEM )
 		);
+	}
+
+	if ( array_key_exists( _180C_EXPORT_ISBN_COLUMN_ORDER, $headers ) ) {
+		return $headers;
 	}
 
 	return _180c_export_isbn_insert_after(
@@ -231,7 +285,10 @@ add_filter( 'wc_customer_order_export_csv_order_headers', '_180c_export_isbn_ord
  *
  * ⚠ Ce filtre est également appelé en mode « une ligne par article », où
  * `$order_data` est alors un TABLEAU DE LIGNES et non une ligne. D'où la garde
- * sur le type de ligne, sans laquelle on écraserait la structure entière.
+ * sur la FORME des données, sans laquelle on écraserait la structure entière.
+ * La garde lit ce que le plugin transmet réellement, pas `row_type` : celui-ci
+ * peut manquer dans la définition alors que le plugin sort une ligne par
+ * article.
  *
  * `get_items()` sans argument ne rend que les lignes `line_item` : frais,
  * livraison et coupons sont donc ignorés sans avoir à les filtrer.
@@ -247,11 +304,11 @@ function _180c_export_isbn_order_row( $order_data, $order, $generator ) {
 		return $order_data;
 	}
 
-	if ( 'order' !== _180c_export_isbn_row_type( $generator ) ) {
+	if ( _180c_export_isbn_is_row_list( $order_data ) ) {
 		return $order_data;
 	}
 
-	if ( ! _180c_export_isbn_column_applies( $generator, _180C_EXPORT_ISBN_COLUMN_ORDER ) ) {
+	if ( ! _180c_export_isbn_format_applies( $generator ) ) {
 		return $order_data;
 	}
 
@@ -285,6 +342,9 @@ add_filter( 'wc_customer_order_export_csv_order_row', '_180c_export_isbn_order_r
  * porte l'identifiant de la ligne de commande, seul chemin vers l'objet
  * `WC_Order_Item_Product` dont le helper a besoin.
  *
+ * Aucune garde sur `row_type` : le plugin n'appelle ce filtre qu'en mode
+ * « une ligne par article ». Être appelé suffit à établir le type de ligne.
+ *
  * @param array    $order_data Données de la ligne, au format `clé => valeur`.
  * @param array    $item       Données de la ligne article vues par le plugin.
  * @param WC_Order $order      Commande exportée.
@@ -297,11 +357,7 @@ function _180c_export_isbn_item_row( $order_data, $item, $order, $generator ) {
 		return $order_data;
 	}
 
-	if ( 'item' !== _180c_export_isbn_row_type( $generator ) ) {
-		return $order_data;
-	}
-
-	if ( ! _180c_export_isbn_column_applies( $generator, _180C_EXPORT_ISBN_COLUMN_ITEM ) ) {
+	if ( ! _180c_export_isbn_format_applies( $generator ) ) {
 		return $order_data;
 	}
 
