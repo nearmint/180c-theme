@@ -99,6 +99,13 @@ $_180c_gift_open = isset( $_GET['offrir'] ) // phpcs:ignore WordPress.Security.N
 				// calculé plus haut) ; l'ancre #offrir + le scroll doux sont gérés par
 				// src/js/modules/gift.js. data-accordion-group le rattache au bus
 				// d'exclusivité partagé avec les offres (cf. subscribe.js / gift.js).
+				//
+				// Prix : HTML live du produit cadeau (SKU _180C_GIFT_PRODUCT_SKU), promo
+				// WooCommerce comprise, comme offer-accordion.php. Produit introuvable ou
+				// prix vide → pas de span prix (aucun montant en dur en repli).
+				$_180c_gift_product_id = function_exists( '_180c_gift_product_id' ) ? _180c_gift_product_id() : 0;
+				$_180c_gift_product    = ( $_180c_gift_product_id && function_exists( 'wc_get_product' ) ) ? wc_get_product( $_180c_gift_product_id ) : null;
+				$_180c_gift_price_html = $_180c_gift_product ? (string) $_180c_gift_product->get_price_html() : '';
 				?>
 				<div class="gift__module" id="offrir" data-component="gift">
 					<div class="gift__item" data-accordion-group="subscribe">
@@ -113,7 +120,9 @@ $_180c_gift_open = isset( $_GET['offrir'] ) // phpcs:ignore WordPress.Security.N
 										<span class="gift__module-title"><?php esc_html_e( 'Offrir un abonnement', '180c' ); ?></span>
 										<span class="subscribe-offer__subtitle"><?php esc_html_e( '12 mois de recettes à offrir', '180c' ); ?></span>
 									</span>
-									<span class="subscribe-offer__price">30&nbsp;€</span>
+									<?php if ( '' !== trim( wp_strip_all_tags( $_180c_gift_price_html ) ) ) : ?>
+										<span class="subscribe-offer__price"><?php echo wp_kses_post( $_180c_gift_price_html ); ?></span>
+									<?php endif; ?>
 								</span>
 								<span class="gift__chevron" aria-hidden="true">
 									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
