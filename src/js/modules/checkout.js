@@ -10,7 +10,7 @@
  *  1. Accordéon coupon (notre déclencheur ; WC masque le formulaire à l'init).
  *  2. Verrou du récap déplié sur desktop (le <details> reste ouvert ≥ 1024px).
  *  3. États du bouton de paiement (disabled + aria-busy + label) au submit,
- *     reset sur apparition d'une .woocommerce-error.
+ *     reset sur apparition d'une .woocommerce-error (dans ou hors du form).
  *  4. Montant dynamique dans le label du bouton (« Payer 39,00 € »), réactualisé
  *     après chaque update AJAX du récap.
  *
@@ -180,32 +180,55 @@ function initButton( form ) {
     amountObserver.observe( review, { childList: true, subtree: true } );
   }
 
+  // Une erreur est-elle apparue depuis le dernier submit ? Remis à zéro en
+  // capture sur `document`, donc avant tout handler du form (WC, Stripe).
+  let hasFailed = false;
+  document.addEventListener( 'submit', ( event ) => {
+    if ( event.target === form ) {
+      hasFailed = false;
+    }
+  }, true );
+
   // États au submit (bubbling). On défère pour laisser WC sérialiser le form.
-  // La validation est entièrement déléguée à WooCommerce : on passe le bouton
-  // en état occupé, qui sera réinitialisé si une .woocommerce-error apparaît
-  // (voir errorObserver ci-dessous).
+  // La validation est entièrement déléguée à WooCommerce et à Stripe. Stripe
+  // peut refuser de façon SYNCHRONE (CGV non cochées, champ vide) : l'erreur
+  // est alors déjà affichée quand le délai expire, et rien ne viendrait plus
+  // libérer le bouton. Dans ce cas, on ne le passe pas en état occupé.
   form.addEventListener( 'submit', () => {
     // L4 : l'info de paiement est saisie (Stripe Payment Element hosté) et
     // l'utilisateur valide → proxy fiable pour add_payment_info. Le thème reste
     // isolé du JS Stripe : on n'accède pas à l'instance Elements (cf. en-tête).
     trackAddPaymentInfo();
-    const btn = getPlaceOrder();
-    if ( btn ) {
-      window.setTimeout( () => setBusy( btn ), 0 );
-    }
+    window.setTimeout( () => {
+      const btn = getPlaceOrder();
+      if ( btn && ! hasFailed ) {
+        setBusy( btn );
+      }
+    }, 0 );
   } );
 
-  // Reset du bouton dès qu'une .woocommerce-error apparaît dans le form
-  // (on n'écoute aucun event jQuery WC).
-  const errorObserver = new MutationObserver( () => {
-    if ( form.querySelector( '.woocommerce-error' ) ) {
-      const btn = getPlaceOrder();
-      if ( btn && btn.getAttribute( 'aria-busy' ) === 'true' ) {
-        clearBusy( btn );
-      }
+  // Reset du bouton dès qu'une .woocommerce-error est AJOUTÉE dans la page (on
+  // n'écoute aucun event jQuery WC). On observe toute la page checkout et pas
+  // seulement le form : Stripe écrit ses erreurs dans le premier
+  // `.woocommerce-notices-wrapper`, placé au-dessus du form.
+  const isError = ( node ) =>
+    node instanceof Element &&
+    ( node.matches( '.woocommerce-error' ) || node.querySelector( '.woocommerce-error' ) );
+
+  const errorObserver = new MutationObserver( ( mutations ) => {
+    if ( ! mutations.some( ( m ) => [ ...m.addedNodes ].some( isError ) ) ) {
+      return;
+    }
+    hasFailed = true;
+    const btn = getPlaceOrder();
+    if ( btn && btn.getAttribute( 'aria-busy' ) === 'true' ) {
+      clearBusy( btn );
     }
   } );
-  errorObserver.observe( form, { childList: true, subtree: true } );
+  errorObserver.observe( form.closest( '.checkout-page' ) || document.body, {
+    childList: true,
+    subtree: true,
+  } );
 }
 
 /* ------------------------------------------------------------------ *
