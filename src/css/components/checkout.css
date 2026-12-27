@@ -901,7 +901,8 @@ body.woocommerce-checkout .checkout-page input[type="checkbox"] {
 	/* Alignement optique avec la première ligne du libellé ; la marge de droite
 	 * remplace l'ancien `gap` du label (écart case ↔ libellé). */
 	margin: 0.15em var(--spacing-2) 0 0;
-	border: 1px solid var(--color-border);
+	/* fg-muted et non --color-border : une case doit se voir (WCAG 1.4.11, 3:1). */
+	border: 1px solid var(--color-fg-muted);
 	border-radius: var(--radius-sm);
 	background-color: var(--color-bg-elevated);
 	cursor: pointer;
