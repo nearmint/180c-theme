@@ -355,53 +355,18 @@ jobs:
           echo "OK — aucun groupe de champs présent en prod et absent du dépôt"
 
       - name: Deploy over SFTP
-        # Le mirror tourne en DEUX passes, et l'ordre n'est pas négociable.
-        #
-        # Incident du 2026-08-21 (constat C-01 de l'audit logs du 2026-08-22) :
-        # le commit a2173b5 ajoutait inc/mailchimp/membership-sync.php — fichier
-        # NEUF — et modifiait inc/bootstrap.php pour le `require_once`. En une
-        # seule passe, lftp a transféré inc/bootstrap.php AVANT le fichier neuf.
-        # Entre les deux, chaque requête front a levé « Failed opening required
-        # [...] membership-sync.php », backtrace remontant jusqu'à index.php :
-        # site entièrement indisponible 74 s (25 CRITICAL, 17:47:10→17:48:24 UTC).
-        #
-        # Passe 1 — `--only-missing` : ne transfère QUE les fichiers absents du
-        # serveur. Les fichiers neufs atterrissent donc AVANT que le moindre
-        # fichier modifié ne soit touché, ce qui rend ce fatal impossible.
-        # Un mirror simplement privé de `--delete` ne suffirait PAS : il
-        # transfère le même ensemble dans le même ordre et reproduit le fatal à
-        # l'identique — vérifié sur lftp 4.9.3, `--delete` ne gouverne que les
-        # suppressions, or l'incident n'était pas une suppression.
-        #
-        # Passe 2 — `--delete` : strictement la commande d'avant. Elle met à
-        # jour les fichiers modifiés et supprime les obsolètes.
-        #
-        # Les arguments communs vivent dans MIRROR_ARGS : toute divergence entre
-        # les deux passes (exclusion, chemins) recréerait le bug. Le parallélisme
-        # est un réglage de SESSION (`set mirror:parallel-transfer-count`) : il
-        # s'applique aux deux passes par construction.
-        #
-        # Ceci ne rend PAS le déploiement atomique : un fichier modifié reste
-        # écrit en place (xfer:use-temp-file = no par défaut). Seule une bascule
-        # par renommage supprimerait ce créneau — hors périmètre, backlog.
+        # Toute la logique (et ses raisons) vit dans tools/deploy-sftp.sh.
+        # En bref : seuls les fichiers réellement modifiés partent, et aucun n'est
+        # retiré avant d'être remplacé. L'ordre des passes n'est pas négociable,
+        # il évite les « Failed opening required » du 2026-08-21 et du 2027-01-01.
+        # Le script garde une empreinte sur le serveur (.deploy-sha256) : pour
+        # forcer un envoi complet, il suffit de la supprimer.
         env:
           SFTP_HOST: ${{ secrets.SFTP_HOST }}
           SFTP_USER: ${{ secrets.SFTP_USER }}
           LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
           REMOTE_PATH: ${{ secrets.SFTP_REMOTE_PATH }}
-        run: |
-          MIRROR_ARGS="--verbose -x '(^|/)\.DS_Store\$' ./_deploy/ $REMOTE_PATH"
-
-          lftp --env-password -u "$SFTP_USER" "sftp://$SFTP_HOST" -e "
-            set sftp:auto-confirm yes;
-            set net:timeout 20;
-            set net:max-retries 3;
-            set net:reconnect-interval-base 5;
-            set mirror:parallel-transfer-count 4;
-            mirror -R --only-missing $MIRROR_ARGS;
-            mirror -R --delete $MIRROR_ARGS;
-            bye
-          "
+        run: bash tools/deploy-sftp.sh ./_deploy
 
       - name: Verify deployment
         # La sortie d'un outil n'est pas une preuve. On redemande.
@@ -420,7 +385,7 @@ jobs:
         run: |
           out=$(lftp --env-password -u "$SFTP_USER" "sftp://$SFTP_HOST" -e "
             set sftp:auto-confirm yes;
-            mirror -R --delete --dry-run -x '(^|/)\.DS_Store\$' ./_deploy/ $REMOTE_PATH;
+            mirror -R --delete --dry-run -x '(^|/)\.DS_Store\$' -x '^\.deploy-sha256\$' ./_deploy/ $REMOTE_PATH;
             bye
           " 2>&1)
           echo "$out"
