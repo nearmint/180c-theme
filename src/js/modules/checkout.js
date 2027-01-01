@@ -13,6 +13,7 @@
  *     reset sur apparition d'une .woocommerce-error (dans ou hors du form).
  *  4. Montant dynamique dans le label du bouton (« Payer 39,00 € »), réactualisé
  *     après chaque update AJAX du récap.
+ *  5. Rechargement au retour arrière depuis PayPal (page figée par le bfcache).
  *
  * Validation : entièrement déléguée à WooCommerce (validation serveur + son
  * affichage natif). Le thème n'ajoute AUCUNE validation côté client, pour ne
@@ -276,6 +277,24 @@ function initPaymentAccordion() {
 }
 
 /* ------------------------------------------------------------------ *
+ * 5 bis. Retour arrière depuis PayPal
+ *
+ * PayPal quitte le site par une redirection. Si le client revient avec le bouton
+ * « précédent », le navigateur peut restaurer la page telle qu'il l'a quittée
+ * (bfcache) : bouton désactivé, form voilé et marqué `.processing` par WC. Plus
+ * aucun paiement n'est alors possible, même par carte. Le voile et l'état WC ne
+ * nous appartiennent pas : on recharge, ce qui renouvelle aussi le nonce.
+ * ------------------------------------------------------------------ */
+
+function initBackForwardReset() {
+  window.addEventListener( 'pageshow', ( event ) => {
+    if ( event.persisted ) {
+      window.location.reload();
+    }
+  } );
+}
+
+/* ------------------------------------------------------------------ *
  * 6. Placeholder du champ de recherche select2 (sélecteur Pays)
  * ------------------------------------------------------------------ */
 
@@ -365,5 +384,6 @@ export function init() {
   initSummaryLock();
   initButton( form );
   initPaymentAccordion();
+  initBackForwardReset();
   initCountrySearchPlaceholder();
 }
