@@ -2,13 +2,16 @@
 /**
  * Checkout Payment Section — surcharge 180°C (accordéon design system).
  *
- * Copie conforme du template WooCommerce core (v10.9.0). SEULE adaptation 180°C :
+ * Copie conforme du template WooCommerce core (v11.4.0). SEULE adaptation 180°C :
  * une classe de style `checkout-payment__methods` ajoutée sur la `<ul>`, en plus
  * des classes natives `wc_payment_methods payment_methods methods` qui restent
  * INTACTES (lues par le JS WC : init_payment_methods / payment_method_selected).
  * L'`aria-label` de la liste vient du core 10.9.0 (a11y : la liste de radios
  * doit être nommée) ; libellé traduit en dur comme partout ailleurs dans ces
  * surcharges, le thème ne s'appuie pas sur le `.po` de WooCommerce.
+ * `data-preselected` (core 11.4.0) indique à checkout.js si le serveur a choisi un
+ * moyen de paiement ; sans `$has_chosen_gateway`, « yes » garde le comportement
+ * historique (le premier est coché).
  *
  * Tout le reste est rigoureusement préservé : le wrapper `#payment`, les hooks
  * `woocommerce_review_order_before_payment` / `_after_payment` (gardés hors AJAX),
@@ -21,7 +24,7 @@
  *
  * @see     https://woocommerce.com/document/template-structure/
  * @package 180c
- * @version 10.9.0
+ * @version 11.4.0
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -32,7 +35,7 @@ if ( ! wp_doing_ajax() ) {
 ?>
 <div id="payment" class="woocommerce-checkout-payment">
 	<?php if ( WC()->cart && WC()->cart->needs_payment() ) : ?>
-		<ul class="wc_payment_methods payment_methods methods checkout-payment__methods" aria-label="<?php esc_attr_e( 'Moyens de paiement', '180c' ); ?>">
+		<ul class="wc_payment_methods payment_methods methods checkout-payment__methods" aria-label="<?php esc_attr_e( 'Moyens de paiement', '180c' ); ?>" data-preselected="<?php echo esc_attr( ( $has_chosen_gateway ?? true ) ? 'yes' : 'no' ); ?>">
 			<?php
 			if ( ! empty( $available_gateways ) ) {
 				foreach ( $available_gateways as $gateway ) {

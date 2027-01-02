@@ -24,7 +24,7 @@
  * Subscriptions est détaché côté PHP (`_180c_detach_native_recurring_totals()`),
  * ce template pilote donc seul le bloc récurrent.
  *
- * Gardes et filtres de ligne sont ceux du core 11.0.0 ; seuls le markup et
+ * Gardes et filtres de ligne sont ceux du core 11.4.0 ; seuls le markup et
  * l'organisation du tfoot relèvent d'.
  *
  * Tous les hooks attendus par l'update AJAX natif sont préservés :
@@ -35,7 +35,7 @@
  *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 11.0.0
+ * @version 11.4.0
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -69,6 +69,9 @@ $render_item = static function ( $cart_item_key, $cart_item ) {
 		return;
 	}
 
+	// Core 11.2.0 : nom complété des attributs « Tous » choisis par le client.
+	$cart_item_name = WC()->cart->get_item_product_name( $cart_item, $_product );
+
 	$is_sub      = class_exists( 'WC_Subscriptions_Product' ) && WC_Subscriptions_Product::is_subscription( $_product );
 	$badge_label = $is_sub ? __( 'Abonnement', '180c' ) : __( 'Revue', '180c' );
 	$badge_mod   = $is_sub ? 'subscription' : 'physical';
@@ -76,9 +79,19 @@ $render_item = static function ( $cart_item_key, $cart_item ) {
 	<tr class="<?php echo esc_attr( apply_filters( 'woocommerce_cart_item_class', 'cart_item _180c-order-review__item', $cart_item, $cart_item_key ) ); ?>">
 		<td class="product-name">
 			<span class="checkout-review__badge _180c-order-review__badge checkout-review__badge--<?php echo esc_attr( $badge_mod ); ?> _180c-order-review__badge--<?php echo esc_attr( $badge_mod ); ?>"><?php echo esc_html( $badge_label ); ?></span>
-			<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $_product->get_name(), $cart_item, $cart_item_key ) ) . '&nbsp;'; ?>
-			<?php echo apply_filters( 'woocommerce_checkout_cart_item_quantity', ' <strong class="product-quantity">' . sprintf( '&times;&nbsp;%s', $cart_item['quantity'] ) . '</strong>', $cart_item, $cart_item_key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			<?php echo wc_get_formatted_cart_item_data( $cart_item ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $cart_item_name, $cart_item, $cart_item_key ) ) . '&nbsp;'; ?>
+			<?php echo apply_filters( 'woocommerce_checkout_cart_item_quantity', ' <strong class="product-quantity">' . sprintf( '&times;&nbsp;%s', esc_html( $cart_item['quantity'] ) ) . '</strong>', $cart_item, $cart_item_key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<?php echo wc_get_formatted_cart_item_data( $cart_item, false, $cart_item_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<?php
+			/**
+			 * Fires after the cart item data is rendered in the checkout review order table.
+			 *
+			 * @since 11.4.0
+			 * @param array  $cart_item     The cart item data.
+			 * @param string $cart_item_key The cart item key.
+			 */
+			do_action( 'woocommerce_checkout_after_cart_item_meta', $cart_item, $cart_item_key );
+			?>
 		</td>
 		<td class="product-total">
 			<?php echo apply_filters( 'woocommerce_cart_item_subtotal', WC()->cart->get_product_subtotal( $_product, $cart_item['quantity'] ), $cart_item, $cart_item_key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

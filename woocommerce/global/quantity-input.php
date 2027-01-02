@@ -2,11 +2,12 @@
 /**
  * Product quantity inputs — surcharge 180°C.
  *
- * Design system : stepper avec boutons - / +.
+ * Design system : stepper avec boutons - / +. Le champ tient son nom accessible du
+ * `<label>` (« Quantité de … »), sans `aria-label` qui le masquerait (core 11.4.0).
  *
  * @see     https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 10.1.0
+ * @version 11.4.0
  *
  * @var bool   $readonly If the input should be set to readonly mode.
  * @var string $type     The input type attribute.
@@ -45,7 +46,6 @@ $label = ! empty( $args['product_name'] )
 		class="qty-input__field <?php echo esc_attr( join( ' ', (array) $classes ) ); ?>"
 		name="<?php echo esc_attr( $input_name ); ?>"
 		value="<?php echo esc_attr( $input_value ); ?>"
-		aria-label="<?php esc_attr_e( 'Quantité du produit', '180c' ); ?>"
 		<?php if ( in_array( $type, array( 'text', 'search', 'tel', 'url', 'email', 'password' ), true ) ) : ?>
 			size="4"
 		<?php endif; ?>

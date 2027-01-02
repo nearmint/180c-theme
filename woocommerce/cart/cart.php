@@ -3,12 +3,12 @@
  * Cart Page — surcharge 180°C.
  *
  * Refonte markup avec classes design system. Logique Woo préservée : gardes,
- * filtres et hooks sont ceux du core 11.0.0, seuls le markup, les classes DS et
+ * filtres et hooks sont ceux du core 11.4.0, seuls le markup, les classes DS et
  * les libellés FR divergent.
  *
  * @see     https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 11.0.0
+ * @version 11.4.0
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -56,6 +56,9 @@ do_action( 'woocommerce_before_cart' );
 				// `instanceof WC_Product` (core 11.0.0) : un produit supprimé de la
 				// base laisse un `$cart_item['data']` qui n'est plus un WC_Product.
 				if ( $_product instanceof WC_Product && $_product->exists() && $cart_item['quantity'] > 0 && $_180c_visible ) {
+					// Core 11.2.0 : nom complété des attributs « Tous » choisis par le client.
+					$cart_item_name = WC()->cart->get_item_product_name( $cart_item, $_product );
+
 					/**
 					 * Filter the product name.
 					 *
@@ -68,7 +71,7 @@ do_action( 'woocommerce_before_cart' );
 					 * @param array  $cart_item     The product in the cart.
 					 * @param string $cart_item_key Key for the product in the cart.
 					 */
-					$product_name      = apply_filters( 'woocommerce_cart_item_name', $_product->get_name(), $cart_item, $cart_item_key );
+					$product_name      = apply_filters( 'woocommerce_cart_item_name', $cart_item_name, $cart_item, $cart_item_key );
 					$product_permalink = apply_filters( 'woocommerce_cart_item_permalink', $_product->is_visible() ? $_product->get_permalink( $cart_item ) : '', $cart_item, $cart_item_key );
 					?>
 					<tr class="woocommerce-cart-form__cart-item cart-table__row <?php echo esc_attr( apply_filters( 'woocommerce_cart_item_class', 'cart_item', $cart_item, $cart_item_key ) ); ?>" data-cart-item-key="<?php echo esc_attr( $cart_item_key ); ?>">
@@ -79,7 +82,7 @@ do_action( 'woocommerce_before_cart' );
 								'woocommerce_cart_item_remove_link',
 								sprintf(
 									// Icône corbeille mutualisée avec le drawer (_180c_cart_icon).
-									'<a role="button" href="%1$s" class="remove cart-table__remove" aria-label="%2$s" data-product_id="%3$s" data-product_sku="%4$s">%5$s</a>',
+									'<a role="button" href="%1$s" class="remove cart-table__remove" rel="nofollow" aria-label="%2$s" data-product_id="%3$s" data-product_sku="%4$s">%5$s</a>',
 									esc_url( wc_get_cart_remove_url( $cart_item_key ) ),
 									/* translators: %s is the product name */
 									esc_attr( sprintf( __( 'Supprimer %s du panier', '180c' ), wp_strip_all_tags( $product_name ) ) ),
@@ -109,17 +112,17 @@ do_action( 'woocommerce_before_cart' );
 							if ( ! $product_permalink ) {
 								echo wp_kses_post( $product_name . '&nbsp;' );
 							} else {
-								echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $product_permalink ), $_product->get_name() ), $cart_item, $cart_item_key ) );
+								echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $product_permalink ), $cart_item_name ), $cart_item, $cart_item_key ) );
 							}
 
 							do_action( 'woocommerce_after_cart_item_name', $cart_item, $cart_item_key );
 
 							// Meta data.
-							echo wc_get_formatted_cart_item_data( $cart_item ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							echo wc_get_formatted_cart_item_data( $cart_item, false, $cart_item_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
 							// Backorder notification.
 							if ( $_product->backorders_require_notification() && $_product->is_on_backorder( $cart_item['quantity'] ) ) {
-								echo wp_kses_post( apply_filters( 'woocommerce_cart_item_backorder_notification', '<p class="backorder_notification">' . esc_html__( 'Disponible sur commande', '180c' ) . '</p>', $product_id ) );
+								echo wp_kses_post( apply_filters( 'woocommerce_cart_item_backorder_notification', '<p class="backorder_notification">' . esc_html__( 'Disponible sur commande', '180c' ) . '</p>', $product_id, $cart_item, $cart_item_key ) );
 							}
 							?>
 						</td>

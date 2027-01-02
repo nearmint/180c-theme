@@ -22,7 +22,7 @@
  *
  * @see     https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates\Emails
- * @version 11.0.0
+ * @version 11.3.0
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -102,7 +102,13 @@ address.address {
 	font-size: 14px;
 	line-height: 1.6;
 	color: <?php echo esc_html( $c_fg ); ?>;
+	/* Core 11.3.0 : un mot trop long ne doit pas élargir la cellule (Gmail retire overflow-wrap). */
+	overflow-wrap: anywhere;
+	word-break: break-word;
 }
+/* E-mail du client dans l'adresse : coupure libre, seule valeur comprise par Outlook Windows. */
+.address-email { word-break: break-all; }
+.address-email + br { display: none; }
 
 /* ===== Bouton (fallback non-VML / e-mails WC à bouton .button) ===== */
 .button, .btn-a {
