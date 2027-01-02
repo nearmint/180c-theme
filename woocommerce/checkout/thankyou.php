@@ -6,7 +6,7 @@
  *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 8.1.0
+ * @version 11.2.0
  *
  * @var WC_Order $order
  */
@@ -22,9 +22,23 @@ defined( 'ABSPATH' ) || exit;
 
 		<?php if ( $order->has_status( 'failed' ) ) : ?>
 
+			<?php
+			$order_failed_default = esc_html__( 'Votre commande n\'a pas pu être traitée : la banque ou le prestataire de paiement a refusé la transaction. Veuillez réessayer.', '180c' );
+
+			/**
+			 * Filters the message shown when an order has failed.
+			 *
+			 * @since 11.2.0
+			 * @param string   $message The failed order message.
+			 * @param WC_Order $order   The failed order.
+			 */
+			$order_failed_text = apply_filters( 'woocommerce_thankyou_order_failed_text', $order_failed_default, $order );
+			$order_failed_text = is_string( $order_failed_text ) ? $order_failed_text : $order_failed_default;
+			?>
+
 			<div class="checkout-thankyou__error">
 				<p class="woocommerce-notice woocommerce-notice--error woocommerce-thankyou-order-failed">
-					<?php esc_html_e( 'Votre commande n\'a pas pu être traitée : la banque ou le prestataire de paiement a refusé la transaction. Veuillez réessayer.', '180c' ); ?>
+					<?php echo wp_kses_post( $order_failed_text ); ?>
 				</p>
 				<div class="checkout-thankyou__error-actions">
 					<a href="<?php echo esc_url( $order->get_checkout_payment_url() ); ?>" class="btn btn--primary">

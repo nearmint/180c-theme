@@ -6,12 +6,23 @@
  *
  * @see         https://woocommerce.com/document/template-structure/
  * @package     WooCommerce\Templates
- * @version     9.2.0
+ * @version     11.4.0
  */
 
 defined( 'ABSPATH' ) || exit;
 
 global $product;
+
+$args = $args ?? array();
+
+// Données préparées par woocommerce_template_loop_add_to_cart() (core 11.4.0) ;
+// repli pour un appel direct du template.
+$button_data = $button_data ?? array(
+	'url'      => $product->add_to_cart_url(),
+	'text'     => $product->add_to_cart_text(),
+	'quantity' => $args['quantity'] ?? 1,
+);
+unset( $args['button_data'] );
 
 $aria_describedby = isset( $args['aria-describedby_text'] )
 	? sprintf( 'aria-describedby="woocommerce_loop_add_to_cart_link_describedby_%s"', esc_attr( $product->get_id() ) )
@@ -25,12 +36,12 @@ echo apply_filters( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEsc
 	'woocommerce_loop_add_to_cart_link',
 	sprintf(
 		'<a href="%s" %s data-quantity="%s" class="%s" %s>%s</a>',
-		esc_url( $product->add_to_cart_url() ),
+		esc_url( $button_data['url'] ),
 		$aria_describedby,
-		esc_attr( isset( $args['quantity'] ) ? $args['quantity'] : 1 ),
+		esc_attr( $button_data['quantity'] ),
 		esc_attr( $btn_class ),
 		isset( $args['attributes'] ) ? wc_implode_html_attributes( $args['attributes'] ) : '',
-		esc_html( $product->add_to_cart_text() )
+		esc_html( $button_data['text'] )
 	),
 	$product,
 	$args
