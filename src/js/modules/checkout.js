@@ -209,9 +209,9 @@ function initButton( form ) {
   } );
 
   // Reset du bouton dès qu'une .woocommerce-error est AJOUTÉE dans la page (on
-  // n'écoute aucun event jQuery WC). On observe toute la page checkout et pas
-  // seulement le form : Stripe écrit ses erreurs dans le premier
-  // `.woocommerce-notices-wrapper`, placé au-dessus du form.
+  // n'écoute aucun event jQuery WC). On observe tout le document : Stripe écrit
+  // ses refus dans le PREMIER `.woocommerce-notices-wrapper`, que le shortcode
+  // WooCommerce place au-dessus de `.checkout-page`, donc hors de notre markup.
   const isError = ( node ) =>
     node instanceof Element &&
     ( node.matches( '.woocommerce-error' ) || node.querySelector( '.woocommerce-error' ) );
@@ -226,7 +226,7 @@ function initButton( form ) {
       clearBusy( btn );
     }
   } );
-  errorObserver.observe( form.closest( '.checkout-page' ) || document.body, {
+  errorObserver.observe( document.body, {
     childList: true,
     subtree: true,
   } );
